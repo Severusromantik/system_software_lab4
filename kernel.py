@@ -135,10 +135,32 @@ class Kernel:
 
     def truncate(self, name, new_size):
         inode_id = self._lookup(name)
-        if inode_id is not None:
-            inode = self.dr.read_inode(inode_id)
-            inode.size = new_size
-            self.dr.write_inode(inode_id, inode)
+        if inode_id is None:
+            return
+
+        inode = self.dr.read_inode(inode_id)
+        old_size = inode.size
+
+        old_block_count = (old_size + 511) // 512
+        new_block_count = (new_size + 511) // 512
+
+        if new_size < old_size:
+            for i in range(4):
+                if i >= new_block_count and inode.direct[i] != 0:
+                    self.dr.free_block(inode.direct[i])
+                    inode.direct[i] = 0
+
+            if new_block_count <= 4 and inode.indirect != 0:
+                indirect_data = struct.unpack("128I", self.dr.disk.read_block(inode.indirect))
+                for b_num in indirect_data:
+                    if b_num != 0:
+                        self.dr.free_block(b_num)
+
+                self.dr.free_block(inode.indirect)
+                inode.indirect = 0
+
+        inode.size = new_size
+        self.dr.write_inode(inode_id, inode)
 
     def _lookup(self, name):
         root = self.dr.read_inode(self.root_inode_id)

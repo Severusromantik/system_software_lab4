@@ -76,6 +76,9 @@ def main():
                     node = driver.read_inode(id)
                     type_str = "DIR" if node.type == 2 else "FILE"
                     print(f"Inode: {id} | Type: {type_str} | Links: {node.links} | Size: {node.size} bytes")
+                    print(f"Blocks: Direct: {node.direct} | Indirect: {node.indirect}")
+                else:
+                    print(f"Помилка: Файл '{args[0]}' не знайдено.")
 
             elif cmd == "exit":
                 break
